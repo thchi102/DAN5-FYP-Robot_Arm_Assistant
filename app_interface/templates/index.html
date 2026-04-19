@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>VLA Robot Arm Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        // Backend Kokoro TTS - uses local server
+        window.kokoroReady = false;
+        window.kokoroLoading = false;
+
+        // Check if backend TTS is available
+        async function checkKokoroBackend() {
+            window.kokoroLoading = true;
+            console.log('🔊 Checking backend Kokoro TTS...');
+
+            try {
+                const apiBase = localStorage.getItem('vla-api-base') || window.location.origin;
+                const res = await fetch(`${apiBase.replace(/\/$/, '')}/tts/voices`);
+                const data = await res.json();
+
+                if (data.available) {
+                    window.kokoroReady = true;
+                    window.kokoroVoices = data.voices;
+                    console.log('✓ Backend Kokoro TTS available, voices:', data.voices);
+                    window.dispatchEvent(new CustomEvent('kokoro-ready'));
+                } else {
+                    console.log('⚠️ Backend Kokoro TTS not available');
+                    window.kokoroReady = false;
+                }
+            } catch (err) {
+                console.error('❌ Failed to check backend TTS:', err);
+                window.kokoroReady = false;
+            }
+
+            window.kokoroLoading = false;
+        }
+
+        // Check on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => setTimeout(checkKokoroBackend, 500));
+        } else {
+            setTimeout(checkKokoroBackend, 500);
+        }
+    </script>
+    <style>
+        :root {
+            --bg: #05070e;
+            --bg-gradient: radial-gradient(circle at top, #1a1f35 0%, #0a0c18 55%, #05070e 100%);
+            --panel: rgba(10, 14, 29, 0.85);
+            --panel-light: rgba(21, 26, 48, 0.9);
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #4ef3c3;
+            --accent-strong: #ff8a48;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --shadow: 0 20px 60px rgba(2, 6, 23, 0.55);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 1.25rem 1.75rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(5, 7, 14, 0.7);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(14px);
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            margin: 0;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        header .status-pill {
+            font-size: 0.85rem;
+            color: var(--bg);
+            background: var(--accent);
+            padding: 0.4rem 0.9rem;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        header .speaker-btn {
+            font-size: 1.5rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        header .speaker-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        header .speaker-btn.muted {
+            opacity: 0.5;
+            background: rgba(255, 91, 91, 0.1);
+        }
+
+        .layout {
+            display: flex;
+            flex-direction: row;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .primary-panel {
+            flex: 3;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            gap: 1rem;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .side-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .sub-panel {
+            background: var(--panel-light);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .panel h2 {
+            margin: 0 0 0.75rem;
+            font-size: 1rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .chat-feed {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 0.35rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            min-height: 0;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 0.85rem 1rem;
+            border-radius: 18px;
+            margin-bottom: 0.85rem;
+            position: relative;
+            display: flex; /* Changed from inline-flex */
+            flex-direction: column;
+            gap: 0.35rem;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+            width: fit-content; /* Ensure bubble doesn't stretch to full width unnecessarily */
+            min-width: 60px;
+        }
+
+        .message-content img {
+            max-width: 100%;
+            border-radius: 12px;
+            margin: 0.75rem 0;
+            display: block;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .message.bot {
+            background: rgba(78, 243, 195, 0.08);
+            border-top-left-radius: 4px;
+            align-self: flex-start;
+        }
+
+        .message.user {
+            background: rgba(255, 138, 72, 0.1);
+            border-bottom-right-radius: 4px;
+            align-self: flex-end;
+        }
+
+        .message.system {
+            background: rgba(148, 163, 184, 0.12);
+            border-radius: 12px;
+            align-self: flex-end;
+            font-size: 0.85rem;
+        }
+
+        .message-image {
+            max-width: 100%;
+            border-radius: 12px;
+            margin: 0.5rem 0;
+            display: block;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .message small {
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+
+        /* Markdown formatting styles */
+        .message-content {
+            line-height: 1.6;
+        }
+
+        .message-content h1,
+        .message-content h2,
+        .message-content h3,
+        .message-content h4,
+        .message-content h5,
+        .message-content h6 {
+            margin: 0.75em 0 0.5em 0;
+            font-weight: 600;
+        }
+
+        .message-content h1 {
+            font-size: 1.4em;
+        }
+
+        .message-content h2 {
+            font-size: 1.25em;
+        }
+
+        .message-content h3 {
+            font-size: 1.1em;
+        }
+
+        .message-content p {
+            margin: 0.5em 0;
+        }
+
+        .message-content code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.9em;
+        }
+
+        .message-content pre {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75em;
+            overflow-x: auto;
+            margin: 0.75em 0;
+        }
+
+        .message-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .message-content ul,
+        .message-content ol {
+            margin: 0.5em 0;
+            padding-left: 1.5em;
+        }
+
+        .message-content li {
+            margin: 0.25em 0;
+        }
+
+        .message-content blockquote {
+            border-left: 3px solid var(--accent);
+            padding-left: 1em;
+            margin: 0.75em 0;
+            opacity: 0.9;
+        }
+
+        .message-content a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .message-content a:hover {
+            text-decoration: underline;
+        }
+
+        .message-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 0.75em 0;
+        }
+
+        .message-content th,
+        .message-content td {
+            border: 1px solid var(--border);
+            padding: 0.5em;
+            text-align: left;
+        }
+
+        .message-content th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+        }
+
+        .message-content hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 1em 0;
+        }
+
+        .message-content strong {
+            font-weight: 600;
+        }
+
+        .message-content em {
+            font-style: italic;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        textarea {
+            flex: 1;
+            min-height: 70px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 0.9rem 1rem;
+            color: var(--text);
+            font-family: 'Space Grotesk', sans-serif;
+            resize: vertical;
+        }
+
+        textarea:focus,
+        input:focus {
+            outline: 2px solid var(--accent);
+            border-color: transparent;
+        }
+
+        .button-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        button {
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .primary-btn {
+            padding: 0.9rem 1.4rem;
+            background: linear-gradient(135deg, #4ef3c3, #3bb2ff);
+            color: #02121b;
+            box-shadow: 0 10px 30px rgba(62, 217, 201, 0.35);
+        }
+
+        .ghost-btn {
+            padding: 0.8rem 1rem;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+        }
+
+        .danger-btn {
+            background: rgba(255, 91, 91, 0.1);
+            color: #ff8484;
+            padding: 0.6rem 1rem;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+        }
+
+        .settings-grid label {
+            font-size: 0.85rem;
+            color: var(--muted);
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .settings-grid input[type="range"],
+        .settings-grid input[type="number"] {
+            width: 100%;
+        }
+
+        .toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .toggle input {
+            width: 48px;
+            height: 24px;
+        }
+
+        .status-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.85rem;
+            color: var(--muted);
+            border-top: 1px solid var(--border);
+            padding-top: 0.75rem;
+        }
+
+        .llm-status-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 600;
+        }
+
+        .status-led {
+            width: 0.75rem;
+            height: 0.75rem;
+            border-radius: 50%;
+            background: var(--muted);
+            box-shadow: 0 0 12px rgba(148, 163, 184, 0.5);
+        }
+
+        .status-led.online {
+            background: var(--accent);
+            box-shadow: 0 0 16px rgba(78, 243, 195, 0.9);
+        }
+
+        .status-led.offline {
+            background: #ff6b6b;
+            box-shadow: 0 0 16px rgba(255, 107, 107, 0.8);
+        }
+
+        .status-led.unknown {
+            background: #fbbf24;
+            box-shadow: 0 0 16px rgba(251, 191, 36, 0.8);
+        }
+
+        .status-detail {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .status-meta {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text);
+        }
+
+        .connection-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .connection-card input {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(9, 12, 24, 0.9);
+            color: var(--text);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .wake-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .pill {
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            background: rgba(255, 255, 255, 0.08);
+            align-self: flex-start;
+        }
+
+        .token-indicator {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--muted);
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 1100px) {
+            .layout {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+
+            .primary-panel {
+                flex: none;
+                min-height: 50vh;
+            }
+
+            .side-panel {
+                flex: none;
+                overflow-y: visible;
+            }
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.1rem;
+            }
+
+            .input-row {
+                flex-direction: column;
+            }
+
+            .button-stack {
+                flex-direction: row;
+            }
+        }
+
+        /* Login Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: var(--shadow);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+            text-align: center;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0);
+        }
+
+        .modal-card h2 {
+            margin: 0 0 0.5rem;
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #fff, #94a3b8);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .modal-card p {
+            color: var(--muted);
+            margin-bottom: 2rem;
+            line-height: 1.5;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .modal-btn {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>VLA Robot Arm Console</h1>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <button class="speaker-btn" id="speaker-btn" title="Toggle Text-to-Speech">🔊</button>
+            <div class="status-pill" id="live-status">Ready</div>
+        </div>
+    </header>
+    <div class="layout">
+        <section class="panel primary-panel">
+            <div class="chat-feed" id="chat-feed"></div>
+            <div class="status-strip" id="status-strip"></div>
+            <div class="input-row">
+                <textarea id="message-input" placeholder="Type a command for the robot arm..." rows="2"></textarea>
+                <div class="button-stack">
+                    <button class="primary-btn" id="send-btn">Send</button>
+                    <button class="ghost-btn" id="mic-btn">🎤 Voice</button>
+                    <button class="danger-btn" id="clear-btn">Clear</button>
+                </div>
+            </div>
+        </section>
+        <aside class="side-panel">
+            <div class="sub-panel" id="control-panel"></div>
+            <div class="sub-panel" id="connection-panel"></div>
+            <div class="sub-panel" id="llm-status-panel"></div>
+            <div class="sub-panel" id="wake-panel"></div>
+        </aside>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="login-modal">
+        <div class="modal-card">
+            <h2>Welcome Back</h2>
+            <p>Please enter your name appropriately so the assistant knows who they are talking to.</p>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label for="username-input">Your Name</label>
+                    <input type="text" id="username-input" placeholder="e.g. Dan" required autocomplete="off">
+                </div>
+                <button type="submit" class="primary-btn modal-btn">Start Session</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // UUID fallback for older browsers
+        function generateUUID() {
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+                return crypto.randomUUID();
+            }
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        // Configuration
+        const API_BASE_DEFAULT = window.location.origin.replace(/\/$/, '');
+        const DEFAULT_SETTINGS = {
+            temperature: 0.7,
+            context_window: 10,
+            input_tokens: 1024,
+            output_tokens: 512,
+            think_mode: false,
+        };
+
+        // Global state
+        const state = {
+            messages: [{
+                id: 'welcome',
+                sender: 'bot',
+                text: 'Hello! I am ready to orchestrate the VLA robot arm. Type, speak, or use a wake word to begin.',
+                meta: new Date().toLocaleTimeString()
+            }],
+            input: '',
+            status: 'Idle',
+            isSending: false,
+            isRecording: false,
+            ttsEnabled: localStorage.getItem('vla-tts-enabled') !== 'false',
+            isSpeaking: false,
+            kokoroVoice: localStorage.getItem('vla-kokoro-voice') || 'af_sky',
+            kokoroAudio: null,
+            kokoroQueue: [],
+            kokoroProcessing: false,
+            settings: JSON.parse(localStorage.getItem('vla-settings')) || DEFAULT_SETTINGS,
+            apiBase: localStorage.getItem('vla-api-base') || API_BASE_DEFAULT,
+            wakeWord: localStorage.getItem('vla-wake-word') || 'Aurora',
+            llmStatus: {
+                state: 'unknown',
+                latency: null,
+                detail: 'Status not checked yet.',
+                checkedAt: null
+            },
+            mediaRecorder: null,
+            audioChunks: [],
+            wakeRecognition: null,
+            wakeIsListening: false,
+            wakeError: null,
+            stopPhrase: localStorage.getItem('vla-stop-phrase') || 'thank you',
+            recordingRecognition: null,
+            silenceTimer: null,
+            autoStopEnabled: localStorage.getItem('vla-auto-stop') !== 'false',
+            liveTranscript: '',
+            liveTranscriptMessageId: null,
+            resumeWakeAfterRecording: false,
+            recordingWatchdog: null,
+            recordingAutoSendTimer: null,
+            username: localStorage.getItem('vla-username') || null
+        };
+
+        // Login Logic
+        function checkLoginStatus() {
+            if (!state.username) {
+                document.getElementById('login-modal').classList.add('active');
+            } else {
+                document.getElementById('login-modal').classList.remove('active');
+                pushMessage({
+                    sender: 'system',
+                    text: `Verified user: **${state.username}**`,
+                    meta: new Date().toLocaleTimeString()
+                });
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const input = document.getElementById('username-input');
+            const name = input.value.trim();
+
+            if (name) {
+                state.username = name;
+                localStorage.setItem('vla-username', name);
+                document.getElementById('login-modal').classList.remove('active');
+
+                pushMessage({
+                    sender: 'system',
+                    text: `Session started for **${name}**.`,
+                    meta: new Date().toLocaleTimeString()
+                });
+
+                // Refresh control panel to show logout option if needed
+                renderConnectionPanel();
+            }
+        }
+
+        function logout() {
+            state.username = null;
+            localStorage.removeItem('vla-username');
+            checkLoginStatus();
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+        // Text-to-Speech functions using Kokoro.js
+        // Track current generation to handle cancellation
+        let kokoroGenerationId = 0;
+
+        async function speak(text) {
+            if (!state.ttsEnabled || !text) return;
+
+            // For immediate response, replace queue instead of adding
+            state.kokoroQueue = [text];
+
+            // If not currently processing, start processing
+            if (!state.kokoroProcessing) {
+                processKokoroQueue();
+            }
+            // If processing, the current generation will finish and pick up the new text
+        }
+
+        async function processKokoroQueue() {
+            if (state.kokoroProcessing || state.kokoroQueue.length === 0) return;
+
+            state.kokoroProcessing = true;
+            const text = state.kokoroQueue.shift();
+            const currentGenId = ++kokoroGenerationId;
+
+            state.isSpeaking = true;
+            updateSpeakerButton();
+
+            try {
+                // Check if backend Kokoro is ready
+                if (!window.kokoroReady) {
+                    console.log('⏳ Backend Kokoro not ready, using fallback...');
+                    state.kokoroProcessing = false;
+                    await speakFallback(text);
+                    return;
+                }
+
+                console.log('🔊 Requesting TTS from backend...', text.substring(0, 30));
+
+                // Call backend TTS endpoint
+                const sanitizedBase = sanitizeApiBase(state.apiBase);
+                const response = await fetch(`${sanitizedBase}/tts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: text,
+                        voice: state.kokoroVoice
+                    })
+                });
+
+                // Check if this generation is still valid (not superseded)
+                if (currentGenId !== kokoroGenerationId) {
+                    console.log('Generation superseded, skipping playback');
+                    state.kokoroProcessing = false;
+                    processKokoroQueue();
+                    return;
+                }
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'TTS request failed');
+                }
+
+                // Get audio blob from response
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+
+                // Stop any currently playing audio BEFORE creating new one
+                if (state.kokoroAudio) {
+                    const oldAudio = state.kokoroAudio;
+                    state.kokoroAudio = null;
+                    oldAudio.onended = null;
+                    oldAudio.onerror = null;
+                    oldAudio.pause();
+                }
+                window.speechSynthesis.cancel();
+
+                const audioElement = new Audio(url);
+                audioElement.volume = 1.0;
+                state.kokoroAudio = audioElement;
+
+                audioElement.onended = () => {
+                    if (state.kokoroAudio === audioElement) {
+                        state.isSpeaking = false;
+                        updateSpeakerButton();
+                        URL.revokeObjectURL(url);
+                        state.kokoroAudio = null;
+                        state.kokoroProcessing = false;
+                        // Process next in queue
+                        processKokoroQueue();
+                    }
+                };
+
+                audioElement.onerror = (err) => {
+                    if (state.kokoroAudio === audioElement) {
+                        console.error('Audio playback error:', err);
+                        state.isSpeaking = false;
+                        updateSpeakerButton();
+                        URL.revokeObjectURL(url);
+                        state.kokoroAudio = null;
+                        state.kokoroProcessing = false;
+                        processKokoroQueue();
+                    }
+                };
+
+                // Play with AbortError handling
+                try {
+                    await audioElement.play();
+                } catch (playErr) {
+                    // AbortError is expected when interrupted - not a real error
+                    if (playErr.name === 'AbortError') {
+                        console.log('Playback interrupted (normal when new speech requested)');
+                    } else {
+                        throw playErr;
+                    }
+                }
+
+            } catch (err) {
+                console.error('Kokoro TTS error:', err);
+                state.isSpeaking = false;
+                state.kokoroProcessing = false;
+                updateSpeakerButton();
+                // Only fallback for non-abort errors
+                if (err.name !== 'AbortError') {
+                    await speakFallback(text);
+                }
+            }
+        }
+
+        // Fallback to Web Speech API
+        async function speakFallback(text) {
+            return new Promise((resolve) => {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+
+                utterance.onend = () => {
+                    state.isSpeaking = false;
+                    updateSpeakerButton();
+                    state.kokoroProcessing = false;
+                    processKokoroQueue();
+                    resolve();
+                };
+
+                utterance.onerror = () => {
+                    state.isSpeaking = false;
+                    updateSpeakerButton();
+                    state.kokoroProcessing = false;
+                    processKokoroQueue();
+                    resolve();
+                };
+
+                window.speechSynthesis.speak(utterance);
+            });
+        }
+
+        function stopSpeaking() {
+            // Increment generation ID to invalidate any pending generation
+            kokoroGenerationId++;
+
+            // Stop Kokoro audio if playing
+            if (state.kokoroAudio) {
+                const audio = state.kokoroAudio;
+                state.kokoroAudio = null;
+                audio.onended = null;
+                audio.onerror = null;
+                audio.pause();
+            }
+            // Clear the queue
+            state.kokoroQueue = [];
+            state.kokoroProcessing = false;
+            // Also stop Web Speech API (fallback)
+            window.speechSynthesis.cancel();
+            state.isSpeaking = false;
+            updateSpeakerButton();
+        }
+
+        function toggleTTS() {
+            state.ttsEnabled = !state.ttsEnabled;
+            localStorage.setItem('vla-tts-enabled', state.ttsEnabled);
+
+            if (!state.ttsEnabled) {
+                stopSpeaking();
+            }
+
+            updateSpeakerButton();
+
+            // Show feedback with Kokoro status
+            const kokoroStatus = window.kokoroReady ? ' (Backend Kokoro)' : ' (Browser fallback)';
+            pushMessage({
+                sender: 'system',
+                text: state.ttsEnabled
+                    ? `🔊 Text-to-Speech enabled${kokoroStatus}`
+                    : '🔇 Text-to-Speech disabled',
+                meta: new Date().toLocaleTimeString()
+            });
+        }
+
+        function updateSpeakerButton() {
+            const btn = document.getElementById('speaker-btn');
+            if (!btn) return;
+
+            if (!state.ttsEnabled) {
+                btn.textContent = '🔇';
+                btn.classList.add('muted');
+                btn.title = 'Kokoro TTS Disabled (Click to Enable)';
+            } else if (state.isSpeaking) {
+                btn.textContent = '🔊';
+                btn.classList.remove('muted');
+                btn.title = 'Speaking... (Click to Stop)';
+            } else if (window.kokoroLoading) {
+                btn.textContent = '⏳';
+                btn.classList.remove('muted');
+                btn.title = 'Checking backend TTS...';
+            } else if (window.kokoroReady) {
+                btn.textContent = '🔊';
+                btn.classList.remove('muted');
+                btn.title = `Backend Kokoro TTS Ready (Voice: ${state.kokoroVoice})`;
+            } else {
+                btn.textContent = '🔊';
+                btn.classList.remove('muted');
+                btn.title = 'TTS (fallback to browser)';
+            }
+        }
+
+        // Helper functions
+        function sanitizeApiBase(url) {
+            return url.replace(/\/$/, '');
+        }
+
+        // Strip <think>...</think> tags from text (for TTS and clean display)
+        function stripThinkTags(text) {
+            if (!text) return text;
+            // Remove <think>...</think> blocks (including multiline)
+            return text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+        }
+
+        function approxTokens(text) {
+            return Math.ceil(text.length / 4) || 0;
+        }
+
+        function pushMessage(entry) {
+            console.log('Pushing message:', entry.sender, 'Images:', (entry.images || []).length);
+            state.messages.push({ ...entry, id: generateUUID(), images: entry.images || [] });
+            renderChat();
+
+            // Speak bot messages with TTS (strip think tags so they're not read aloud)
+            if (entry.sender === 'bot' && state.ttsEnabled) {
+                speak(stripThinkTags(entry.text));
+            }
+        }
+
+        // Wake word functionality
+        function stopWakeWord() {
+            console.log('🔴 Stopping wake word listener');
+            if (state.wakeRecognition) {
+                state.wakeRecognition.stop();
+                state.wakeRecognition = null;
+            }
+            state.wakeIsListening = false;
+            renderWakePanel();
+        }
+
+        function startWakeWord() {
+            console.log('🟢 Starting wake word listener');
+            if (!SpeechRecognition) {
+                state.wakeError = 'Wake word detection is not supported in this browser.';
+                renderWakePanel();
+                return;
+            }
+            try {
+                state.wakeRecognition = new SpeechRecognition();
+                state.wakeRecognition.continuous = true;
+                state.wakeRecognition.interimResults = false;
+                state.wakeRecognition.lang = 'en-US';
+
+                state.wakeRecognition.onresult = (event) => {
+                    const transcript = event.results[event.results.length - 1][0].transcript.toLowerCase();
+                    const wakeWordLower = (state.wakeWord || 'aurora').toLowerCase();
+                    console.log('Wake word listening:', transcript, '| Looking for:', wakeWordLower);
+
+                    // Check if wake word is detected (more flexible matching)
+                    if (state.wakeWord && transcript.includes(wakeWordLower)) {
+                        console.log('🎯 WAKE WORD DETECTED!');
+                        console.log('   State before:', {
+                            wakeIsListening: state.wakeIsListening,
+                            isRecording: state.isRecording,
+                            resumeWakeAfterRecording: state.resumeWakeAfterRecording
+                        });
+
+                        // Remember to resume wake word after recording
+                        state.resumeWakeAfterRecording = true;
+
+                        // IMMEDIATELY stop wake word recognition before doing anything else
+                        state.wakeIsListening = false;
+                        if (state.wakeRecognition) {
+                            state.wakeRecognition.onend = null; // Prevent auto-restart
+                            state.wakeRecognition.stop();
+                            state.wakeRecognition = null;
+                        }
+
+                        console.log('   State after stop:', {
+                            wakeIsListening: state.wakeIsListening,
+                            resumeWakeAfterRecording: state.resumeWakeAfterRecording
+                        });
+
+                        pushMessage({
+                            sender: 'system',
+                            text: `Wake word "${state.wakeWord}" detected. Starting recording...`,
+                            meta: new Date().toLocaleTimeString()
+                        });
+
+                        // Start recording speech after a small delay to ensure wake word is fully stopped
+                        if (!state.isRecording) {
+                            setTimeout(() => {
+                                startRecordingWithAutoStop();
+                            }, 200);
+                        }
+                    }
+                };
+
+                state.wakeRecognition.onend = () => {
+                    // Automatically restart if still enabled
+                    if (state.wakeIsListening) {
+                        setTimeout(() => {
+                            if (state.wakeIsListening && state.wakeRecognition) {
+                                state.wakeRecognition.start();
+                            }
+                        }, 100);
+                    } else {
+                        renderWakePanel();
+                    }
+                };
+
+                state.wakeRecognition.onerror = (e) => {
+                    console.log('Wake word error:', e.error);
+                    // Ignore no-speech errors for continuous listening
+                    if (e.error !== 'no-speech') {
+                        state.wakeError = e.error;
+                        renderWakePanel();
+                    }
+                };
+
+                state.wakeRecognition.start();
+                state.wakeError = null;
+                state.wakeIsListening = true;
+                console.log('✓ Wake word listener started successfully');
+                renderWakePanel();
+            } catch (err) {
+                state.wakeError = err.message;
+                renderWakePanel();
+            }
+        }
+
+        function toggleWakeWord() {
+            state.wakeIsListening ? stopWakeWord() : startWakeWord();
+        }
+
+        // LLM Status
+        async function refreshLlmStatus() {
+            const sanitizedBase = sanitizeApiBase(state.apiBase);
+            try {
+                const res = await fetch(`${sanitizedBase}/status`);
+                if (!res.ok) throw new Error('Status endpoint error');
+                const data = await res.json();
+                state.llmStatus = {
+                    state: data.llm_connection?.online ? 'online' : 'offline',
+                    latency: data.llm_connection?.latency_ms ?? null,
+                    detail: data.llm_connection?.detail || 'No details available.',
+                    checkedAt: data.server_time || new Date().toISOString()
+                };
+            } catch (err) {
+                state.llmStatus = {
+                    state: 'offline',
+                    latency: null,
+                    detail: err.message || 'Unable to reach status endpoint.',
+                    checkedAt: new Date().toISOString()
+                };
+            }
+            renderLLMStatus();
+            updateStatusStrip();
+        }
+
+        // Shared SSE reader for /chat/stream responses.
+        // Appends token chunks to streamContent and returns the final meta event.
+        async function readChatStream(res, streamContent, feed) {
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let sseBuffer = '';
+            let rawTokens = '';
+            let metaEvent = null;
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                sseBuffer += decoder.decode(value, { stream: true });
+                const lines = sseBuffer.split('\n');
+                sseBuffer = lines.pop(); // keep incomplete line for next iteration
+
+                for (const line of lines) {
+                    if (!line.startsWith('data: ')) continue;
+                    try {
+                        const event = JSON.parse(line.slice(6));
+                        if (event.type === 'text') {
+                            rawTokens += event.content;
+                            streamContent.textContent = stripThinkTags(rawTokens);
+                            feed.scrollTop = feed.scrollHeight;
+                        } else if (event.type === 'meta') {
+                            console.log('SSE Meta Received:', event);
+                            metaEvent = event;
+                            // Pre-render images if they arrive during streaming (optional)
+                        } else if (event.type === 'error') {
+                            throw new Error(event.message);
+                        }
+                    } catch (e) { /* skip malformed SSE events */ }
+                }
+            }
+            return metaEvent;
+        }
+
+        // Create a temporary streaming bot bubble and return { wrapper, contentEl }
+        function createStreamingBubble() {
+            const feed = document.getElementById('chat-feed');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message bot';
+            const contentEl = document.createElement('div');
+            contentEl.className = 'message-content';
+            const metaEl = document.createElement('small');
+            metaEl.textContent = new Date().toLocaleTimeString();
+            wrapper.appendChild(contentEl);
+            wrapper.appendChild(metaEl);
+            feed.appendChild(wrapper);
+            feed.scrollTop = feed.scrollHeight;
+            return { wrapper, contentEl };
+        }
+
+        // Send message
+        async function sendMessage() {
+            const trimmed = state.input.trim();
+            if (!trimmed || state.isSending) return;
+
+            const tokens = approxTokens(trimmed);
+            if (tokens > state.settings.input_tokens) {
+                pushMessage({
+                    sender: 'system',
+                    text: 'Message exceeds the configured input token limit. Lower the length or raise the limit.',
+                    meta: new Date().toLocaleTimeString()
+                });
+                return;
+            }
+
+            pushMessage({ sender: 'user', text: trimmed, meta: new Date().toLocaleTimeString() });
+            state.input = '';
+            document.getElementById('message-input').value = '';
+            state.status = 'Thinking with LLM…';
+            state.isSending = true;
+            updateStatusStrip();
+
+            const feed = document.getElementById('chat-feed');
+            const { wrapper: streamWrapper, contentEl: streamContent } = createStreamingBubble();
+
+            try {
+                const sanitizedBase = sanitizeApiBase(state.apiBase);
+                const res = await fetch(`${sanitizedBase}/chat/stream`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: trimmed,
+                        settings: state.settings,
+                        username: state.username
+                    })
+                });
+                if (!res.ok) throw new Error('Server responded with an error');
+
+                const meta = await readChatStream(res, streamContent, feed);
+                streamWrapper.remove();
+                if (meta) {
+                    pushMessage({ 
+                        sender: 'bot', 
+                        text: meta.clean_response, 
+                        images: meta.images || [],
+                        meta: new Date().toLocaleTimeString() 
+                    });
+                }
+                state.status = 'Ready';
+            } catch (err) {
+                streamWrapper.remove();
+                pushMessage({
+                    sender: 'system',
+                    text: 'Connection issue. Confirm the FastAPI server URL.',
+                    meta: new Date().toLocaleTimeString()
+                });
+                state.status = err.message || 'Connection issue';
+            } finally {
+                state.isSending = false;
+                updateStatusStrip();
+            }
+        }
+
+        // Voice recording with auto-stop (10 seconds)
+        async function startRecordingWithAutoStop() {
+            if (state.isRecording) {
+                console.warn('⚠️ Already recording, ignoring...');
+                return;
+            }
+
+            console.log('📹 Starting 10-second recording...');
+            console.log('   State at start:', {
+                wakeIsListening: state.wakeIsListening,
+                isRecording: state.isRecording,
+                resumeWakeAfterRecording: state.resumeWakeAfterRecording
+            });
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                console.log('✓ Microphone access granted');
+
+                const recorder = new MediaRecorder(stream);
+                state.mediaRecorder = recorder;
+                state.audioChunks = [];
+
+                // Wake word resume is already set if coming from wake word
+                // Do nothing here - flag is managed in wake word detection
+
+                recorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) state.audioChunks.push(event.data);
+                };
+
+                recorder.onstop = () => {
+                    console.log('🛑 Recorder stopped');
+                    stream.getTracks().forEach((track) => track.stop());
+                    clearRecordingAutoTimer();
+
+                    console.log('   Checking wake word resume flag:', state.resumeWakeAfterRecording);
+                    if (state.resumeWakeAfterRecording) {
+                        state.resumeWakeAfterRecording = false;
+                        console.log('   ✓ Will resume wake word in 250ms...');
+                        setTimeout(() => {
+                            console.log('   🔄 Resuming wake word listener...');
+                            startWakeWord();
+                        }, 250);
+                    } else {
+                        console.log('   ℹ️ Not resuming wake word (flag was false)');
+                    }
+
+                    const blob = new Blob(state.audioChunks, { type: 'audio/webm' });
+                    console.log('   📤 Sending audio blob, size:', blob.size, 'bytes');
+                    sendAudio(blob);
+                };
+
+                recorder.start();
+                state.isRecording = true;
+                state.status = 'Recording (10s)...';
+                updateStatusStrip();
+
+                console.log('✓ Recording started, state.isRecording =', state.isRecording);
+
+                pushMessage({
+                    sender: 'system',
+                    text: '🎤 Recording for 10 seconds...',
+                    meta: new Date().toLocaleTimeString()
+                });
+
+                // Auto-stop after 10 seconds
+                clearRecordingAutoTimer();
+                console.log('⏱️ Setting 10-second timer...');
+                const startTime = Date.now();
+
+                state.recordingAutoSendTimer = setTimeout(() => {
+                    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+                    console.log('⏰ 10-second timer fired! (actual elapsed:', elapsed, 's)');
+                    console.log('   state.isRecording:', state.isRecording);
+                    console.log('   state.mediaRecorder:', state.mediaRecorder);
+
+                    if (state.isRecording && state.mediaRecorder) {
+                        console.log('   ✓ Stopping recorder...');
+                        state.isRecording = false;
+                        state.status = 'Processing audio…';
+                        updateStatusStrip();
+                        try {
+                            state.mediaRecorder.stop();
+                            console.log('   ✓ mediaRecorder.stop() called');
+                        } catch (e) {
+                            console.error('   ❌ Error calling stop():', e.message);
+                        }
+                    } else {
+                        console.warn('   ⚠️ Timer fired but cannot stop:');
+                        console.warn('      isRecording:', state.isRecording);
+                        console.warn('      mediaRecorder:', state.mediaRecorder);
+                    }
+                }, 10000);
+
+                console.log('   Timer ID:', state.recordingAutoSendTimer);
+
+            } catch (err) {
+                alert('Microphone access denied: ' + err.message);
+            }
+        }
+
+        // Legacy recording function (manual stop)
+        async function startRecording() {
+            if (state.isRecording) return;
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const recorder = new MediaRecorder(stream);
+                state.mediaRecorder = recorder;
+                state.audioChunks = [];
+
+                recorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) state.audioChunks.push(event.data);
+                };
+
+                recorder.onstop = () => {
+                    stream.getTracks().forEach((track) => track.stop());
+                    const blob = new Blob(state.audioChunks, { type: 'audio/webm' });
+                    sendAudio(blob);
+                };
+
+                recorder.start();
+                state.isRecording = true;
+                state.status = 'Recording voice command…';
+                updateStatusStrip();
+            } catch (err) {
+                alert('Microphone access denied: ' + err.message);
+            }
+        }
+
+        // Removed complex stop-phrase detection - using simple 10s timer instead
+
+        // Legacy function kept for compatibility
+        function startRecordingSpeechRecognition() {
+            // No longer used - 10s auto-send timer is used instead
+            return;
+            if (!SpeechRecognition) {
+                console.error('SpeechRecognition not supported in this browser!');
+                pushMessage({
+                    sender: 'system',
+                    text: '⚠️ Browser does not support live speech recognition. Stop phrase detection disabled.',
+                    meta: new Date().toLocaleTimeString()
+                });
+                return;
+            }
+
+            // Stop any existing recognition first
+            if (state.recordingRecognition) {
+                try {
+                    state.recordingRecognition.onend = null;
+                    state.recordingRecognition.stop();
+                } catch (e) { }
+                state.recordingRecognition = null;
+            }
+
+            try {
+                state.recordingRecognition = new SpeechRecognition();
+                state.recordingRecognition.continuous = true;
+                state.recordingRecognition.interimResults = true;
+                state.recordingRecognition.lang = 'en-US';
+                state.recordingRecognition.maxAlternatives = 1;
+
+                // Normalize stop phrase - remove spaces for flexible matching
+                const stopPhraseRaw = (state.stopPhrase || '').trim().toLowerCase();
+                const stopPhraseNoSpaces = stopPhraseRaw.replace(/\s+/g, '');
+                const stopKeywords = [stopPhraseRaw, stopPhraseNoSpaces, 'stop', 'thank you', 'thankyou'].filter(Boolean);
+
+                console.log('Setting up speech recognition with stop phrase:', stopPhraseRaw, '(also matching:', stopPhraseNoSpaces + ')');
+
+                let lastSpeechTime = Date.now();
+                const silenceThreshold = 2000; // 2 seconds of silence
+
+                const scheduleSilenceCheck = () => {
+                    if (state.silenceTimer) clearTimeout(state.silenceTimer);
+                    state.silenceTimer = setTimeout(() => {
+                        const silenceDuration = Date.now() - lastSpeechTime;
+                        if (silenceDuration >= silenceThreshold && state.isRecording) {
+                            console.log('Silence detected (timer), stopping recording');
+
+                            // Get the current live transcript
+                            const commandText = state.liveTranscript ? state.liveTranscript.trim() : '';
+
+                            if (state.recordingRecognition) {
+                                state.recordingRecognition.onend = null;
+                                state.recordingRecognition.stop();
+                                state.recordingRecognition = null;
+                            }
+                            if (state.silenceTimer) {
+                                clearTimeout(state.silenceTimer);
+                                state.silenceTimer = null;
+                            }
+
+                            // Stop media recorder without sending audio
+                            if (state.mediaRecorder && state.isRecording) {
+                                state.mediaRecorder.onstop = () => {
+                                    state.mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                                    if (state.resumeWakeAfterRecording) {
+                                        state.resumeWakeAfterRecording = false;
+                                        setTimeout(() => startWakeWord(), 250);
+                                    }
+                                };
+                                state.mediaRecorder.stop();
+                                state.isRecording = false;
+                            }
+
+                            // Clear live transcript display
+                            clearLiveTranscript();
+
+                            // Send the live transcript directly to LLM
+                            if (commandText) {
+                                sendLiveTranscriptToLLM(commandText, 'silence');
+                            } else {
+                                pushMessage({
+                                    sender: 'system',
+                                    text: `Silence detected but no speech captured.`,
+                                    meta: new Date().toLocaleTimeString()
+                                });
+                                state.status = 'Ready';
+                                updateStatusStrip();
+                            }
+                        }
+                    }, silenceThreshold + 200);
+                };
+
+                state.recordingRecognition.onstart = () => {
+                    console.log('✅ SpeechRecognition.onstart fired - recognition is active');
+                    console.log('   Stop phrase to detect:', stopPhraseRaw);
+                    lastSpeechTime = Date.now();
+                    scheduleSilenceCheck();
+                };
+
+                state.recordingRecognition.onresult = (event) => {
+                    lastSpeechTime = Date.now();
+                    scheduleSilenceCheck();
+
+                    // Clear any existing silence timer
+                    if (state.silenceTimer) {
+                        clearTimeout(state.silenceTimer);
+                    }
+
+                    // Build full transcript from all results
+                    let fullTranscript = '';
+                    for (let i = 0; i < event.results.length; i++) {
+                        fullTranscript += event.results[i][0].transcript + ' ';
+                    }
+                    fullTranscript = fullTranscript.trim();
+
+                    // Update live transcript display
+                    const isFinal = event.results[event.results.length - 1].isFinal;
+                    updateLiveTranscript(fullTranscript, isFinal);
+
+                    const latestTranscript = event.results[event.results.length - 1][0].transcript || '';
+                    const latestLower = latestTranscript.toLowerCase();
+                    console.log('🎙️ Live transcript:', fullTranscript);
+                    console.log('   Latest segment:', latestTranscript, '| isFinal:', isFinal);
+
+                    // Check for stop phrase in full transcript (case insensitive)
+                    // Also check without spaces for flexible matching (e.g., "thankyou" matches "thank you")
+                    const fullLower = fullTranscript.toLowerCase();
+                    const fullNoSpaces = fullLower.replace(/\s+/g, '');
+
+                    console.log('   Checking stop keywords:', stopKeywords, 'in:', fullLower);
+
+                    const stopPhraseFound = stopKeywords.some(kw => kw && (fullLower.includes(kw) || fullNoSpaces.includes(kw) || latestLower.includes(kw)));
+
+                    if (stopPhraseFound) {
+                        console.log('🛑 STOP PHRASE DETECTED in:', fullTranscript);
+
+                        // Extract the command (remove stop phrase, flexible spacing)
+                        let commandText = fullTranscript;
+                        if (stopPhraseRaw) {
+                            const flexiblePattern = stopPhraseRaw.split(/\s+/).join('\\s*');
+                            const regex = new RegExp(flexiblePattern, 'gi');
+                            commandText = commandText.replace(regex, '').trim();
+                        }
+
+                        // Stop recognition first to prevent restart
+                        if (state.recordingRecognition) {
+                            state.recordingRecognition.onend = null;
+                            state.recordingRecognition.stop();
+                            state.recordingRecognition = null;
+                        }
+
+                        // Clear timers
+                        if (state.silenceTimer) {
+                            clearTimeout(state.silenceTimer);
+                            state.silenceTimer = null;
+                        }
+
+                        // Stop media recorder without sending audio (we'll use live transcript)
+                        if (state.mediaRecorder && state.isRecording) {
+                            // Remove onstop handler to prevent sendAudio
+                            state.mediaRecorder.onstop = () => {
+                                state.mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                                if (state.resumeWakeAfterRecording) {
+                                    state.resumeWakeAfterRecording = false;
+                                    setTimeout(() => startWakeWord(), 250);
+                                }
+                            };
+                            state.mediaRecorder.stop();
+                            state.isRecording = false;
+                        }
+
+                        // Clear live transcript display
+                        clearLiveTranscript();
+
+                        // Send the live transcript directly to LLM
+                        if (commandText) {
+                            sendLiveTranscriptToLLM(commandText, state.stopPhrase);
+                        } else {
+                            pushMessage({
+                                sender: 'system',
+                                text: `Stop phrase detected but no command found.`,
+                                meta: new Date().toLocaleTimeString()
+                            });
+                            state.status = 'Ready';
+                            updateStatusStrip();
+                        }
+                        return;
+                    }
+
+                    // Set new silence timer
+                    scheduleSilenceCheck();
+                };
+
+                state.recordingRecognition.onerror = (e) => {
+                    console.log('Recording recognition error:', e.error);
+                    // Restart on recoverable errors
+                    if (e.error === 'no-speech' || e.error === 'audio-capture' || e.error === 'network' || e.error === 'aborted') {
+                        try {
+                            state.recordingRecognition.stop();
+                        } catch (_) { }
+                        setTimeout(() => {
+                            if (state.isRecording && state.recordingRecognition) {
+                                try {
+                                    lastSpeechTime = Date.now();
+                                    state.recordingRecognition.start();
+                                    scheduleSilenceCheck();
+                                    console.log('Recording recognition restarted after error');
+                                } catch (err) {
+                                    console.log('Could not restart after error:', err.message);
+                                }
+                            }
+                        }, 200);
+                        return;
+                    }
+                };
+
+                state.recordingRecognition.onend = () => {
+                    console.log('Recording recognition ended, isRecording:', state.isRecording);
+                    // Recognition ended, but recording might still be active
+                    if (state.isRecording && state.recordingRecognition) {
+                        // Restart recognition if still recording
+                        console.log('Attempting to restart recording recognition...');
+                        setTimeout(() => {
+                            if (state.isRecording && state.recordingRecognition) {
+                                try {
+                                    state.recordingRecognition.start();
+                                    console.log('Recording recognition restarted');
+                                } catch (e) {
+                                    console.log('Could not restart recording recognition:', e.message);
+                                }
+                            }
+                        }, 100);
+                    }
+                };
+
+                // Add a small delay before starting to ensure mic is ready
+                setTimeout(() => {
+                    if (state.isRecording && state.recordingRecognition) {
+                        try {
+                            state.recordingRecognition.start();
+                            console.log('✅ Recording speech recognition STARTED');
+                            pushMessage({
+                                sender: 'system',
+                                text: `🎤 Listening... Say "${state.stopPhrase}" to send command.`,
+                                meta: new Date().toLocaleTimeString()
+                            });
+                        } catch (e) {
+                            console.error('Failed to start speech recognition:', e.message);
+                            pushMessage({
+                                sender: 'system',
+                                text: `⚠️ Speech recognition failed to start: ${e.message}`,
+                                meta: new Date().toLocaleTimeString()
+                            });
+                        }
+                    }
+                }, 300);
+
+            } catch (err) {
+                console.error('Recording speech recognition setup error:', err.message);
+                pushMessage({
+                    sender: 'system',
+                    text: `⚠️ Speech recognition error: ${err.message}`,
+                    meta: new Date().toLocaleTimeString()
+                });
+            }
+        }
+
+        function clearRecordingAutoTimer() {
+            if (state.recordingAutoSendTimer) {
+                clearTimeout(state.recordingAutoSendTimer);
+                state.recordingAutoSendTimer = null;
+            }
+        }
+
+        function stopRecordingSpeechRecognition() {
+            // Simplified - just clear timers
+            clearRecordingAutoTimer();
+        }
+
+        // Send live transcript directly to LLM (bypassing Whisper)
+        async function sendLiveTranscriptToLLM(transcriptText, triggerReason) {
+            if (!transcriptText || state.isSending) return;
+
+            console.log(`Sending live transcript to LLM (trigger: ${triggerReason}):`, transcriptText);
+
+            // Show the user's voice command
+            pushMessage({
+                sender: 'user',
+                text: `🎤 ${transcriptText}`,
+                meta: new Date().toLocaleTimeString()
+            });
+
+            // Show detection info
+            const reasonText = triggerReason === 'silence'
+                ? 'Silence detected - processing...'
+                : `Stop phrase "${triggerReason}" detected - processing...`;
+            pushMessage({
+                sender: 'system',
+                text: reasonText,
+                meta: new Date().toLocaleTimeString()
+            });
+
+            state.status = 'Thinking with LLM…';
+            state.isSending = true;
+            updateStatusStrip();
+
+            const feed = document.getElementById('chat-feed');
+            const { wrapper: streamWrapper, contentEl: streamContent } = createStreamingBubble();
+
+            try {
+                const sanitizedBase = sanitizeApiBase(state.apiBase);
+                const res = await fetch(`${sanitizedBase}/chat/stream`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: transcriptText, settings: state.settings })
+                });
+                if (!res.ok) throw new Error('Server responded with an error');
+
+                const meta = await readChatStream(res, streamContent, feed);
+                streamWrapper.remove();
+                if (meta) {
+                    pushMessage({ sender: 'bot', text: meta.clean_response, meta: new Date().toLocaleTimeString() });
+                }
+                state.status = 'Ready';
+            } catch (err) {
+                streamWrapper.remove();
+                pushMessage({
+                    sender: 'system',
+                    text: 'Connection issue. Confirm the FastAPI server URL.',
+                    meta: new Date().toLocaleTimeString()
+                });
+                state.status = err.message || 'Connection issue';
+            } finally {
+                state.isSending = false;
+                updateStatusStrip();
+            }
+        }
+
+        // Update live transcript during recording
+        function updateLiveTranscript(transcript, isFinal) {
+            state.liveTranscript = transcript;
+
+            const feed = document.getElementById('chat-feed');
+
+            // Find or create the live transcript message
+            let liveMessage = state.liveTranscriptMessageId ?
+                document.querySelector(`[data-live-transcript="${state.liveTranscriptMessageId}"]`) : null;
+
+            if (!liveMessage && state.isRecording) {
+                // Create new live transcript message
+                state.liveTranscriptMessageId = generateUUID();
+                liveMessage = document.createElement('div');
+                liveMessage.className = 'message system';
+                liveMessage.setAttribute('data-live-transcript', state.liveTranscriptMessageId);
+                liveMessage.style.opacity = '0.7';
+                liveMessage.style.fontStyle = 'italic';
+                feed.appendChild(liveMessage);
+            }
+
+            if (liveMessage && state.isRecording) {
+                const textNode = liveMessage.querySelector('div') || document.createElement('div');
+                const prefix = isFinal ? '✓ ' : '🎙️ ';
+                textNode.textContent = `${prefix}${transcript || 'Listening...'}`;
+
+                if (!liveMessage.querySelector('div')) {
+                    liveMessage.appendChild(textNode);
+                }
+
+                const metaNode = liveMessage.querySelector('small') || document.createElement('small');
+                metaNode.textContent = 'Live transcription';
+
+                if (!liveMessage.querySelector('small')) {
+                    liveMessage.appendChild(metaNode);
+                }
+
+                feed.scrollTop = feed.scrollHeight;
+            }
+        }
+
+        // Clear live transcript message
+        function clearLiveTranscript() {
+            if (state.liveTranscriptMessageId) {
+                const liveMessage = document.querySelector(`[data-live-transcript="${state.liveTranscriptMessageId}"]`);
+                if (liveMessage) {
+                    liveMessage.remove();
+                }
+                state.liveTranscriptMessageId = null;
+            }
+            state.liveTranscript = '';
+        }
+
+        function stopRecording() {
+            if (state.mediaRecorder && state.isRecording) {
+                state.mediaRecorder.stop();
+                state.isRecording = false;
+                state.status = 'Processing audio…';
+                stopRecordingSpeechRecognition();
+                updateStatusStrip();
+            }
+        }
+
+        async function sendAudio(blob) {
+            console.log('📤 sendAudio called, blob size:', blob.size, 'bytes');
+
+            // Clear live transcript before sending
+            clearLiveTranscript();
+
+            pushMessage({ sender: 'user', text: '🎤 Voice command sent', meta: new Date().toLocaleTimeString() });
+            const formData = new FormData();
+            formData.append('file', blob, 'command.webm');
+            if (state.username) {
+                formData.append('username', state.username);
+            }
+
+            console.log('   Sending to /voice endpoint...');
+
+            try {
+                const sanitizedBase = sanitizeApiBase(state.apiBase);
+                console.log('   API base:', sanitizedBase);
+                const res = await fetch(`${sanitizedBase}/voice`, { method: 'POST', body: formData });
+                console.log('   Response status:', res.status);
+
+                const data = await res.json();
+                console.log('   Response data:', data);
+
+                // Show transcription with speech end detection info
+                if (data.transcription && data.transcription !== data.response) {
+                    let transcriptionMsg = `Transcribed: "${data.transcription}"`;
+
+                    // Add speech end detection info
+                    if (data.speech_ended !== undefined) {
+                        const endStatus = data.speech_ended ? '✓ Complete' : '⏸ May continue';
+                        transcriptionMsg += `\n${endStatus} - ${data.end_reason}`;
+                        if (data.duration) {
+                            transcriptionMsg += ` (${data.duration.toFixed(1)}s)`;
+                        }
+                    }
+
+                    pushMessage({
+                        sender: 'system',
+                        text: transcriptionMsg,
+                        meta: new Date().toLocaleTimeString()
+                    });
+                }
+
+                console.log('   ✓ Showing LLM response:', data.response);
+                pushMessage({ 
+                    sender: 'bot', 
+                    text: data.response, 
+                    images: data.images || [], 
+                    meta: new Date().toLocaleTimeString() 
+                });
+                state.status = 'Ready';
+            } catch (err) {
+                console.error('   ❌ Error sending audio:', err);
+                pushMessage({
+                    sender: 'system',
+                    text: 'Audio endpoint unreachable.',
+                    meta: new Date().toLocaleTimeString()
+                });
+                state.status = 'Voice error';
+            }
+            updateStatusStrip();
+        }
+
+        async function clearChat(e) {
+            if (e) e.preventDefault();
+            console.log('Clear chat triggered');
+            
+            // Stop any ongoing operations
+            state.isSending = false;
+            stopSpeaking();
+            
+            // Reset local UI state
+            state.messages = [{
+                id: 'welcome',
+                sender: 'bot',
+                text: 'Conversation cleared. Ready for the next task.',
+                meta: new Date().toLocaleTimeString()
+            }];
+            state.input = '';
+            const inputEl = document.getElementById('message-input');
+            if (inputEl) inputEl.value = '';
+
+            renderChat();
+            renderControlPanel();
+
+            // Clear backend memory
+            try {
+                const sanitizedBase = sanitizeApiBase(state.apiBase);
+                console.log('🧹 Sending clear requests to:', sanitizedBase);
+
+                const payload = state.username ? { username: state.username } : {};
+                const memoryRes = await fetch(`${sanitizedBase}/clear-memory`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!memoryRes.ok) throw new Error('Failed to clear memory');
+                const memoryData = await memoryRes.json();
+                console.log('   -> Backend memory cleared:', memoryData);
+
+                pushMessage({
+                    sender: 'system',
+                    text: '✨ Backend memory successfully cleared.',
+                    meta: new Date().toLocaleTimeString()
+                });
+            } catch (err) {
+                console.error('❌ Failed to clear background data:', err);
+                pushMessage({
+                    sender: 'system',
+                    text: '⚠️ Failed to clear backend memory. Please check connection.',
+                    meta: new Date().toLocaleTimeString()
+                });
+            }
+        }
+
+        // Render functions
+        function renderChat() {
+            const feed = document.getElementById('chat-feed');
+            feed.innerHTML = '';
+
+            state.messages.forEach((entry) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = `message ${entry.sender}`;
+
+                const textNode = document.createElement('div');
+                textNode.className = 'message-content';
+
+                // Strip think tags from bot messages for clean display
+                let displayText = entry.sender === 'bot' ? stripThinkTags(entry.text) : entry.text;
+
+                // Markdown-native Image Injection:
+                // Append images as markdown tags so marked.js renders them in flow
+                if (entry.images && entry.images.length > 0) {
+                    entry.images.forEach((base64) => {
+                        const prefix = base64.startsWith('data:') ? '' : 'data:image/jpeg;base64,';
+                        displayText += `\n\n![captured image](${prefix}${base64})`;
+                    });
+                }
+
+                // Render markdown for bot messages, plain text for others
+                if (entry.sender === 'bot' && typeof marked !== 'undefined') {
+                    textNode.innerHTML = marked.parse(displayText);
+                } else {
+                    textNode.textContent = displayText;
+                }
+
+                const metaNode = document.createElement('small');
+                metaNode.textContent = entry.meta;
+
+                wrapper.appendChild(textNode);
+                wrapper.appendChild(metaNode);
+                feed.appendChild(wrapper);
+            });
+
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function updateStatusStrip() {
+            const statusStrip = document.getElementById('status-strip');
+            statusStrip.innerHTML = '';
+
+            const entries = [
+                `Status: ${state.status}`,
+                `Wake: ${state.wakeIsListening ? 'Listening' : 'Idle'}`,
+                `Voice: ${state.isRecording ? 'Recording' : 'Standby'}`,
+                `LLM: ${state.llmStatus.state}`,
+                `API: ${sanitizeApiBase(state.apiBase)}`
+            ];
+
+            entries.forEach((text) => {
+                const span = document.createElement('span');
+                span.textContent = text;
+                statusStrip.appendChild(span);
+            });
+
+            document.getElementById('live-status').textContent = state.status;
+        }
+
+        function renderControlPanel() {
+            const panel = document.getElementById('control-panel');
+            const tokens = approxTokens(state.input);
+
+            panel.innerHTML = `
+                <h2>Model Control</h2>
+                <div class="settings-grid">
+                    <label>
+                        Temperature <span id="temp-value">${state.settings.temperature.toFixed(1)}</span>
+                        <input type="range" min="0" max="2" step="0.1" value="${state.settings.temperature}" id="temp-slider">
+                    </label>
+                    <label>
+                        Context Window
+                        <input type="number" min="1" max="50" value="${state.settings.context_window}" id="context-input">
+                    </label>
+                    <label>
+                        Input Tokens Limit
+                        <input type="number" min="64" max="4096" value="${state.settings.input_tokens}" id="input-tokens">
+                        <span class="token-indicator">approx. ${tokens} / ${state.settings.input_tokens}</span>
+                    </label>
+                    <label>
+                        Output Tokens Limit
+                        <input type="number" min="64" max="4096" value="${state.settings.output_tokens}" id="output-tokens">
+                    </label>
+                    <label class="toggle">
+                        <input type="checkbox" ${state.settings.think_mode ? 'checked' : ''} id="think-mode">
+                        Enable Think Mode
+                    </label>
+                </div>
+            `;
+
+            document.getElementById('temp-slider').addEventListener('input', (e) => {
+                state.settings.temperature = parseFloat(e.target.value);
+                document.getElementById('temp-value').textContent = state.settings.temperature.toFixed(1);
+                localStorage.setItem('vla-settings', JSON.stringify(state.settings));
+            });
+
+            document.getElementById('context-input').addEventListener('change', (e) => {
+                state.settings.context_window = parseInt(e.target.value, 10) || 1;
+                localStorage.setItem('vla-settings', JSON.stringify(state.settings));
+            });
+
+            document.getElementById('input-tokens').addEventListener('change', (e) => {
+                state.settings.input_tokens = parseInt(e.target.value, 10) || 64;
+                localStorage.setItem('vla-settings', JSON.stringify(state.settings));
+                renderControlPanel();
+            });
+
+            document.getElementById('output-tokens').addEventListener('change', (e) => {
+                state.settings.output_tokens = parseInt(e.target.value, 10) || 64;
+                localStorage.setItem('vla-settings', JSON.stringify(state.settings));
+            });
+
+            document.getElementById('think-mode').addEventListener('change', (e) => {
+                state.settings.think_mode = e.target.checked;
+                localStorage.setItem('vla-settings', JSON.stringify(state.settings));
+            });
+        }
+
+        function renderConnectionPanel() {
+            const panel = document.getElementById('connection-panel');
+
+            panel.innerHTML = `
+                <h2>Connectivity</h2>
+                <div class="connection-card">
+                    <label>Server URL</label>
+                    <input value="${state.apiBase}" id="api-base-input" placeholder="http://192.168.1.45:8081">
+                    <button class="ghost-btn" id="copy-link-btn">Copy shareable link</button>
+                    ${state.username ? `
+                    <div style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+                        <label>User: <strong>${state.username}</strong></label>
+                        <button class="danger-btn" onclick="logout()" style="width: 100%; margin-top: 0.5rem;">Logout / Change User</button>
+                    </div>
+                    ` : ''}
+                    <p class="pill">Tip</p>
+                    <p>Connect phones or tablets on the same Wi-Fi using the IP + port above. The FastAPI server already allows cross-origin traffic.</p>
+                </div>
+            `;
+
+            document.getElementById('api-base-input').addEventListener('change', (e) => {
+                state.apiBase = e.target.value;
+                localStorage.setItem('vla-api-base', state.apiBase);
+                updateStatusStrip();
+            });
+
+            document.getElementById('copy-link-btn').addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(state.apiBase);
+                    alert('Link copied!');
+                } catch (err) {
+                    alert('Link copied: ' + state.apiBase);
+                }
+            });
+        }
+
+        function renderLLMStatus() {
+            const panel = document.getElementById('llm-status-panel');
+
+            const stateLabel = state.llmStatus.state === 'online' ? 'Online'
+                : state.llmStatus.state === 'offline' ? 'Offline'
+                    : 'Checking...';
+            const latencyLabel = typeof state.llmStatus.latency === 'number'
+                ? `${Math.round(state.llmStatus.latency)} ms`
+                : '—';
+            const lastCheckLabel = state.llmStatus.checkedAt
+                ? new Date(state.llmStatus.checkedAt).toLocaleTimeString()
+                : 'Never';
+
+            panel.innerHTML = `
+                <h2>LLM Connection</h2>
+                <div class="llm-status-card">
+                    <div class="status-row">
+                        <span class="status-badge">
+                            <span class="status-led ${state.llmStatus.state}"></span>
+                            ${stateLabel}
+                        </span>
+                        <button class="ghost-btn" id="refresh-llm-btn">Refresh</button>
+                    </div>
+                    <div class="status-meta">
+                        <span>Latency: ${latencyLabel}</span>
+                        <span>Checked: ${lastCheckLabel}</span>
+                    </div>
+                    <p class="status-detail">${state.llmStatus.detail}</p>
+                </div>
+            `;
+
+            document.getElementById('refresh-llm-btn').addEventListener('click', refreshLlmStatus);
+        }
+
+        function renderWakePanel() {
+            const panel = document.getElementById('wake-panel');
+
+            const kokoroStatus = window.kokoroReady
+                ? '<span style="color: var(--accent);">✓ Backend Ready</span>'
+                : (window.kokoroLoading
+                    ? '<span style="color: #fbbf24;">⏳ Checking backend...</span>'
+                    : '<span style="color: var(--muted);">Using browser fallback</span>');
+
+            panel.innerHTML = `
+                <h2>Voice Control</h2>
+                <div class="wake-card">
+                    <label>Kokoro TTS Voice</label>
+                    <select id="kokoro-voice-select" style="width: 100%; padding: 0.75rem; border-radius: 12px; border: 1px solid var(--border); background: rgba(9, 12, 24, 0.9); color: var(--text); font-family: inherit;">
+                        <option value="af_sky" ${state.kokoroVoice === 'af_sky' ? 'selected' : ''}>🎀 Sky (Female, Natural)</option>
+                        <option value="af_bella" ${state.kokoroVoice === 'af_bella' ? 'selected' : ''}>🌸 Bella (Female)</option>
+                        <option value="af_nicole" ${state.kokoroVoice === 'af_nicole' ? 'selected' : ''}>💜 Nicole (Female)</option>
+                        <option value="af_sarah" ${state.kokoroVoice === 'af_sarah' ? 'selected' : ''}>🌺 Sarah (Female)</option>
+                        <option value="am_adam" ${state.kokoroVoice === 'am_adam' ? 'selected' : ''}>🎩 Adam (Male)</option>
+                        <option value="am_michael" ${state.kokoroVoice === 'am_michael' ? 'selected' : ''}>🎤 Michael (Male)</option>
+                        <option value="bf_emma" ${state.kokoroVoice === 'bf_emma' ? 'selected' : ''}>🇬🇧 Emma (British Female)</option>
+                        <option value="bf_isabella" ${state.kokoroVoice === 'bf_isabella' ? 'selected' : ''}>🇬🇧 Isabella (British Female)</option>
+                        <option value="bm_george" ${state.kokoroVoice === 'bm_george' ? 'selected' : ''}>🇬🇧 George (British Male)</option>
+                        <option value="bm_lewis" ${state.kokoroVoice === 'bm_lewis' ? 'selected' : ''}>🇬🇧 Lewis (British Male)</option>
+                    </select>
+                    <p style="font-size: 0.8rem; color: var(--muted); margin: 0.35rem 0 0.75rem 0;">
+                        Kokoro TTS Status: ${kokoroStatus}
+                    </p>
+                    
+                    <button class="ghost-btn" id="test-tts-btn" style="width: 100%; margin-bottom: 1rem;">
+                        🔊 Test Voice
+                    </button>
+                    
+                    <hr style="border: none; border-top: 1px solid var(--border); margin: 1rem 0;">
+                    
+                    <label>Wake word / phrase</label>
+                    <input value="${state.wakeWord}" id="wake-word-input" placeholder="e.g. Aurora">
+                    
+                    <label style="margin-top: 0.75rem;">Stop phrase</label>
+                    <input value="${state.stopPhrase}" id="stop-phrase-input" placeholder="e.g. thank you">
+                    
+                    <label class="toggle" style="margin-top: 0.75rem;">
+                        <input type="checkbox" ${state.autoStopEnabled ? 'checked' : ''} id="auto-stop-toggle">
+                        Enable auto-stop (silence & stop phrase)
+                    </label>
+                    
+                    <div style="margin-top: 0.75rem;">
+                        <button class="ghost-btn" id="wake-toggle-btn">
+                            ${state.wakeIsListening ? 'Stop wake listener' : 'Start wake listener'}
+                        </button>
+                        ${!SpeechRecognition ? '<p class="pill">Browser does not support SpeechRecognition.</p>' : ''}
+                        ${state.wakeError ? `<p class="pill">${state.wakeError}</p>` : ''}
+                    </div>
+                    
+                    <p class="pill" style="margin-top: 0.5rem;">Tip</p>
+                    <p style="font-size: 0.85rem; color: var(--muted); margin: 0.35rem 0 0 0;">
+                        When auto-stop is enabled, recording will automatically end after 2 seconds of silence or when the stop phrase is detected.
+                    </p>
+                </div>
+            `;
+
+            document.getElementById('kokoro-voice-select').addEventListener('change', (e) => {
+                state.kokoroVoice = e.target.value;
+                localStorage.setItem('vla-kokoro-voice', state.kokoroVoice);
+                updateSpeakerButton();
+            });
+
+            document.getElementById('test-tts-btn').addEventListener('click', () => {
+                const testPhrases = [
+                    "Hello! I'm ready to help you control the robot arm.",
+                    "Kokoro text to speech is now active.",
+                    "The quick brown fox jumps over the lazy dog.",
+                    "VLA Robot Arm Console at your service!"
+                ];
+                const phrase = testPhrases[Math.floor(Math.random() * testPhrases.length)];
+                speak(phrase);
+            });
+
+            document.getElementById('wake-word-input').addEventListener('change', (e) => {
+                state.wakeWord = e.target.value;
+                localStorage.setItem('vla-wake-word', state.wakeWord);
+            });
+
+            document.getElementById('stop-phrase-input').addEventListener('change', (e) => {
+                state.stopPhrase = e.target.value;
+                localStorage.setItem('vla-stop-phrase', state.stopPhrase);
+            });
+
+            document.getElementById('auto-stop-toggle').addEventListener('change', (e) => {
+                state.autoStopEnabled = e.target.checked;
+                localStorage.setItem('vla-auto-stop', state.autoStopEnabled);
+            });
+
+            document.getElementById('wake-toggle-btn').addEventListener('click', toggleWakeWord);
+        }
+
+        // Initialize app
+        function init() {
+            renderChat();
+            renderControlPanel();
+            renderConnectionPanel();
+            renderLLMStatus();
+            renderWakePanel();
+            updateStatusStrip();
+
+            // Login check
+            checkLoginStatus();
+
+            // Welcome message with name if available
+            const welcomeMsg = state.messages.find(m => m.id === 'welcome');
+            if (welcomeMsg && state.username) {
+                welcomeMsg.text = `Hello ${state.username}! I am ready to orchestrate the VLA robot arm. Type, speak, or use a wake word to begin.`;
+                renderChat();
+            }
+
+            // Set up main input handlers
+            const inputEl = document.getElementById('message-input');
+            inputEl.addEventListener('input', (e) => {
+                state.input = e.target.value;
+                renderControlPanel(); // Update token count
+            });
+
+            inputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            document.getElementById('send-btn').addEventListener('click', sendMessage);
+            document.getElementById('clear-btn').addEventListener('click', clearChat);
+            document.getElementById('mic-btn').addEventListener('click', () => {
+                state.isRecording ? stopRecording() : startRecording();
+            });
+            document.getElementById('speaker-btn').addEventListener('click', toggleTTS);
+
+            // Initialize speaker button state
+            updateSpeakerButton();
+
+            // Listen for Kokoro ready event
+            window.addEventListener('kokoro-ready', () => {
+                updateSpeakerButton();
+                renderWakePanel();
+                pushMessage({
+                    sender: 'system',
+                    text: '🔊 Backend Kokoro TTS ready - fast local voice synthesis enabled!',
+                    meta: new Date().toLocaleTimeString()
+                });
+            });
+
+            // Start periodic LLM status check
+            refreshLlmStatus();
+            setInterval(refreshLlmStatus, 15000);
+        }
+
+        // Start the app when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+
+</html>

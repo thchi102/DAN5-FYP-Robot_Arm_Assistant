@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>blueprint.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="vla-robot-arm-interface-blueprint">VLA Robot Arm Interface Blueprint</h1>
+<h2 id="project-overview">Project Overview</h2>
+<p>The goal is to develop an application interface that connects users with a VLA-driven (Vision-Language-Action) robot arm. The robot arm functions as a desktop assistant, performing tasks based on user input.</p>
+<p><strong>Status</strong>: ✅ <strong>IMPLEMENTED</strong> - All core features are fully functional and tested.</p>
+<hr>
+<h2 id="%F0%9F%8E%AF-key-features">🎯 Key Features</h2>
+<h3 id="1-communication-interface">1. Communication Interface</h3>
+<p>Users can communicate with the robot arm through multiple input methods:</p>
+<h4 id="text-input-%E2%9C%85-implemented">Text Input ✅ <strong>IMPLEMENTED</strong></h4>
+<ul>
+<li>Direct text message input via web interface</li>
+<li>Real-time message composition</li>
+<li>Token count estimation</li>
+<li>Message history preservation</li>
+<li>Enter key to send (Shift+Enter for new line)</li>
+</ul>
+<h4 id="voice-input-%E2%9C%85-implemented">Voice Input ✅ <strong>IMPLEMENTED</strong></h4>
+<ul>
+<li><strong>Voice Recording</strong>: Click-to-record functionality via 🎤 button</li>
+<li><strong>Wake Word Activation</strong>: Configurable wake word detection (default: &quot;Aurora&quot;)</li>
+<li><strong>Continuous Listening</strong>: Automatic recording trigger on wake word detection</li>
+<li><strong>Audio Format Support</strong>: WAV, MP3, M4A, FLAC, WEBM, OGG, AAC</li>
+<li><strong>Real-time Feedback</strong>: Visual indicators for recording and listening states</li>
+</ul>
+<h4 id="output-%E2%9C%85-implemented">Output ✅ <strong>IMPLEMENTED</strong></h4>
+<ul>
+<li>Text responses displayed in chat interface</li>
+<li>Transcription display for voice inputs</li>
+<li>System notifications and status messages</li>
+<li>Time-stamped messages</li>
+</ul>
+<hr>
+<h3 id="2-speech-to-text-system-%E2%9C%85-implemented">2. Speech-to-Text System ✅ <strong>IMPLEMENTED</strong></h3>
+<h4 id="core-stt-functionality">Core STT Functionality</h4>
+<ul>
+<li><strong>Engine</strong>: OpenAI Whisper (base model)</li>
+<li><strong>Transcription</strong>: High-accuracy speech recognition</li>
+<li><strong>Silence Detection</strong>: Automatic detection of speech end</li>
+<li><strong>Real-time Display</strong>: Transcribed text shown immediately</li>
+</ul>
+<h4 id="text-processing-pipeline">Text Processing Pipeline</h4>
+<ol>
+<li><strong>Audio Capture</strong>: Browser MediaRecorder API</li>
+<li><strong>File Upload</strong>: Temporary storage on server</li>
+<li><strong>Whisper Transcription</strong>: Convert audio to text</li>
+<li><strong>Grammar Correction</strong>: TextBlob-based correction
+<ul>
+<li>Spelling correction</li>
+<li>Typo correction</li>
+<li>Sentence capitalization</li>
+<li>Whitespace normalization</li>
+</ul>
+</li>
+<li><strong>LLM Processing</strong>: Corrected text sent to language model</li>
+<li><strong>Cleanup</strong>: Automatic temporary file removal</li>
+</ol>
+<h4 id="wake-word-system">Wake Word System</h4>
+<ul>
+<li><strong>Configurable Word</strong>: User-defined wake word</li>
+<li><strong>Continuous Mode</strong>: Automatic restart after each recognition</li>
+<li><strong>Browser Integration</strong>: Uses SpeechRecognition API</li>
+<li><strong>Status Indicators</strong>: Visual feedback for listening state</li>
+<li><strong>Error Handling</strong>: Graceful degradation on browser incompatibility</li>
+</ul>
+<hr>
+<h3 id="3-llm-intelligence-%E2%9C%85-implemented">3. LLM Intelligence ✅ <strong>IMPLEMENTED</strong></h3>
+<p>The LLM (Qwen3-8B via vLLM) serves as the central brain of the system:</p>
+<h4 id="capabilities">Capabilities</h4>
+<ol>
+<li><strong>User Interaction</strong>: Natural conversation and general queries</li>
+<li><strong>Task Validation</strong>: Evaluates physical feasibility for robot arm</li>
+<li><strong>Instruction Translation</strong>: Converts requests to robot commands</li>
+<li><strong>Explanation</strong>: Provides clear reasoning when tasks are impossible</li>
+<li><strong>Context Awareness</strong>: Maintains conversation history</li>
+</ol>
+<h4 id="memory-system">Memory System</h4>
+<ul>
+<li><strong>Conversation Buffer</strong>: Rolling window of recent interactions</li>
+<li><strong>Configurable Window</strong>: Adjustable context size (1-50 messages)</li>
+<li><strong>State Preservation</strong>: Conversation history maintained across requests</li>
+</ul>
+<hr>
+<h3 id="4-control-panel-%E2%9C%85-implemented">4. Control Panel ✅ <strong>IMPLEMENTED</strong></h3>
+<h4 id="llm-parameter-controls">LLM Parameter Controls</h4>
+<ul>
+<li><strong>Temperature</strong>: 0.0 - 2.0 (controls creativity/randomness)</li>
+<li><strong>Context Window</strong>: 1-50 messages (conversation history)</li>
+<li><strong>Input Token Limit</strong>: 64-4096 tokens</li>
+<li><strong>Output Token Limit</strong>: 64-4096 tokens</li>
+<li><strong>Think Mode</strong>: Enable/disable reasoning display</li>
+</ul>
+<h4 id="real-time-features">Real-time Features</h4>
+<ul>
+<li>Live token count estimation</li>
+<li>Visual slider for temperature adjustment</li>
+<li>Persistent settings (saved to localStorage)</li>
+<li>Immediate validation of token limits</li>
+</ul>
+<hr>
+<h3 id="5-connection-status-panel-%E2%9C%85-implemented">5. Connection Status Panel ✅ <strong>IMPLEMENTED</strong></h3>
+<h4 id="llm-connection-monitor">LLM Connection Monitor</h4>
+<ul>
+<li><strong>Status Indicator</strong>: Online/Offline/Unknown with colored LED</li>
+<li><strong>Latency Display</strong>: Round-trip time in milliseconds</li>
+<li><strong>Last Check Time</strong>: Timestamp of most recent status check</li>
+<li><strong>Auto-refresh</strong>: Periodic status updates (every 15 seconds)</li>
+<li><strong>Manual Refresh</strong>: On-demand status check button</li>
+<li><strong>Connection Details</strong>: Error messages and diagnostic information</li>
+</ul>
+<h4 id="server-connectivity">Server Connectivity</h4>
+<ul>
+<li><strong>API Base URL</strong>: Configurable server endpoint</li>
+<li><strong>Link Sharing</strong>: One-click copy of connection URL</li>
+<li><strong>Cross-device Support</strong>: Mobile and tablet connectivity</li>
+<li><strong>CORS Enabled</strong>: Full cross-origin support</li>
+</ul>
+<hr>
+<h3 id="6-user-interface-%E2%9C%85-implemented">6. User Interface ✅ <strong>IMPLEMENTED</strong></h3>
+<h4 id="design">Design</h4>
+<ul>
+<li>Modern, dark-themed interface</li>
+<li>Responsive layout (desktop, tablet, mobile)</li>
+<li>Glassmorphism effects with gradients</li>
+<li>Smooth animations and transitions</li>
+<li>Professional typography (Space Grotesk, IBM Plex Mono)</li>
+</ul>
+<h4 id="chat-interface">Chat Interface</h4>
+<ul>
+<li>Differentiated message bubbles (user, bot, system)</li>
+<li>Auto-scroll to latest message</li>
+<li>Message timestamps</li>
+<li>Empty state indicators</li>
+<li>Clear conversation button</li>
+</ul>
+<h4 id="status-bar">Status Bar</h4>
+<ul>
+<li>Real-time status updates</li>
+<li>Current mode indicators (Idle, Thinking, Recording, etc.)</li>
+<li>Wake word state</li>
+<li>Voice recording state</li>
+<li>LLM connection state</li>
+<li>Active API endpoint</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%9B%A0%EF%B8%8F-technical-stack">🛠️ Technical Stack</h2>
+<h3 id="frontend-%E2%9C%85-implemented">Frontend ✅ <strong>IMPLEMENTED</strong></h3>
+<ul>
+<li><strong>HTML5</strong>: Semantic markup structure</li>
+<li><strong>CSS3</strong>: Modern styling with custom properties</li>
+<li><strong>Vanilla JavaScript</strong>: No framework dependencies</li>
+<li><strong>Browser APIs</strong>:
+<ul>
+<li>MediaRecorder (audio recording)</li>
+<li>SpeechRecognition (wake word detection)</li>
+<li>Fetch API (server communication)</li>
+<li>LocalStorage (settings persistence)</li>
+</ul>
+</li>
+</ul>
+<h3 id="backend-%E2%9C%85-implemented">Backend ✅ <strong>IMPLEMENTED</strong></h3>
+<ul>
+<li><strong>Framework</strong>: FastAPI (Python)</li>
+<li><strong>Server</strong>: Uvicorn ASGI server</li>
+<li><strong>LLM Integration</strong>: LangChain with OpenAI-compatible API</li>
+<li><strong>Memory</strong>: ConversationBufferWindowMemory</li>
+<li><strong>Speech-to-Text</strong>: OpenAI Whisper</li>
+<li><strong>Text Processing</strong>: TextBlob</li>
+<li><strong>Audio Handling</strong>: Multiple format support</li>
+</ul>
+<h3 id="architecture">Architecture</h3>
+<pre class="hljs"><code><div>Client (Browser) ←→ FastAPI Server ←→ vLLM (Qwen3-8B)
+       ↓                    ↓
+  MediaRecorder      Whisper STT
+  SpeechRecognition  TextBlob
+</div></code></pre>
+<hr>
+<h2 id="%F0%9F%93%A1-api-endpoints">📡 API Endpoints</h2>
+<h3 id="get">GET <code>/</code></h3>
+<p>Returns the main HTML interface</p>
+<h3 id="get-status">GET <code>/status</code></h3>
+<p><strong>Response:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"server_time"</span>: <span class="hljs-string">"ISO timestamp"</span>,
+  <span class="hljs-attr">"llm_connection"</span>: {
+    <span class="hljs-attr">"online"</span>: boolean,
+    <span class="hljs-attr">"latency_ms"</span>: number,
+    <span class="hljs-attr">"detail"</span>: <span class="hljs-string">"string"</span>
+  }
+}
+</div></code></pre>
+<h3 id="post-chat">POST <code>/chat</code></h3>
+<p><strong>Request:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"message"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"settings"</span>: {
+    <span class="hljs-attr">"temperature"</span>: <span class="hljs-number">0.7</span>,
+    <span class="hljs-attr">"context_window"</span>: <span class="hljs-number">10</span>,
+    <span class="hljs-attr">"input_tokens"</span>: <span class="hljs-number">1024</span>,
+    <span class="hljs-attr">"output_tokens"</span>: <span class="hljs-number">512</span>,
+    <span class="hljs-attr">"think_mode"</span>: <span class="hljs-literal">false</span>
+  }
+}
+</div></code></pre>
+<p><strong>Response:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"response"</span>: <span class="hljs-string">"LLM response text"</span>
+}
+</div></code></pre>
+<h3 id="post-voice">POST <code>/voice</code></h3>
+<p><strong>Request:</strong> multipart/form-data with audio file
+<strong>Response:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"transcription"</span>: <span class="hljs-string">"Corrected speech-to-text"</span>,
+  <span class="hljs-attr">"response"</span>: <span class="hljs-string">"LLM response to command"</span>
+}
+</div></code></pre>
+<hr>
+<h2 id="%F0%9F%8C%90-connection-methods-%E2%9C%85-implemented">🌐 Connection Methods ✅ <strong>IMPLEMENTED</strong></h2>
+<h3 id="supported-platforms">Supported Platforms</h3>
+<ul>
+<li><strong>Desktop</strong>: Direct browser access</li>
+<li><strong>Mobile</strong>: Same-network WiFi connection</li>
+<li><strong>Tablet</strong>: Responsive web interface</li>
+<li><strong>Cross-platform</strong>: Any device with modern browser</li>
+</ul>
+<h3 id="network-configuration">Network Configuration</h3>
+<ul>
+<li><strong>Host</strong>: 0.0.0.0 (accessible on local network)</li>
+<li><strong>Port</strong>: 8081 (FastAPI server)</li>
+<li><strong>CORS</strong>: Enabled for all origins</li>
+<li><strong>Protocol</strong>: HTTP (can be upgraded to HTTPS)</li>
+</ul>
+<h3 id="usage">Usage</h3>
+<ol>
+<li>Start server: <code>python llm_server.py</code></li>
+<li>Access locally: <code>http://localhost:8081</code></li>
+<li>Access from network: <code>http://&lt;server-ip&gt;:8081</code></li>
+<li>Mobile/tablet: Enter IP address in device browser</li>
+</ol>
+<hr>
+<h2 id="%F0%9F%9A%80-quick-start-guide">🚀 Quick Start Guide</h2>
+<h3 id="installation">Installation</h3>
+<pre class="hljs"><code><div><span class="hljs-comment"># Activate virtual environment</span>
+<span class="hljs-built_in">source</span> .venv/bin/activate
+
+<span class="hljs-comment"># Install dependencies (if needed)</span>
+pip install -r requirements.txt
+</div></code></pre>
+<h3 id="running-the-application">Running the Application</h3>
+<pre class="hljs"><code><div><span class="hljs-comment"># Quick start with tests</span>
+./start_with_stt.sh
+
+<span class="hljs-comment"># Manual start</span>
+python llm_server.py
+</div></code></pre>
+<h3 id="testing">Testing</h3>
+<pre class="hljs"><code><div><span class="hljs-comment"># Verify speech-to-text setup</span>
+python test_whisper.py
+
+<span class="hljs-comment"># See correction examples</span>
+python demo_stt.py
+
+<span class="hljs-comment"># Test API manually</span>
+./test_api.sh
+</div></code></pre>
+<hr>
+<h2 id="%F0%9F%93%8B-feature-implementation-checklist">📋 Feature Implementation Checklist</h2>
+<h3 id="core-functionality">Core Functionality</h3>
+<ul>
+<li>✅ Text-based chat interface</li>
+<li>✅ Voice recording and transcription</li>
+<li>✅ Wake word detection system</li>
+<li>✅ Speech-to-text with Whisper</li>
+<li>✅ Grammar and typo correction</li>
+<li>✅ LLM integration (Qwen3-8B)</li>
+<li>✅ Conversation memory</li>
+<li>✅ Real-time status monitoring</li>
+</ul>
+<h3 id="user-controls">User Controls</h3>
+<ul>
+<li>✅ Temperature adjustment (0.0-2.0)</li>
+<li>✅ Context window size (1-50)</li>
+<li>✅ Input token limit (64-4096)</li>
+<li>✅ Output token limit (64-4096)</li>
+<li>✅ Think mode toggle</li>
+<li>✅ Wake word configuration</li>
+<li>✅ Server URL configuration</li>
+</ul>
+<h3 id="interface-features">Interface Features</h3>
+<ul>
+<li>✅ Responsive design</li>
+<li>✅ Dark theme with glassmorphism</li>
+<li>✅ Message history</li>
+<li>✅ Timestamp display</li>
+<li>✅ Status indicators</li>
+<li>✅ Error handling</li>
+<li>✅ Settings persistence</li>
+<li>✅ Clear conversation</li>
+<li>✅ Token count display</li>
+</ul>
+<h3 id="backend-features">Backend Features</h3>
+<ul>
+<li>✅ FastAPI server</li>
+<li>✅ CORS middleware</li>
+<li>✅ Multiple endpoints</li>
+<li>✅ File upload handling</li>
+<li>✅ Temporary file management</li>
+<li>✅ Error handling</li>
+<li>✅ Health check endpoint</li>
+<li>✅ Async operations</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%94%A7-configuration">🔧 Configuration</h2>
+<h3 id="environment-variables">Environment Variables</h3>
+<pre class="hljs"><code><div>VLLM_URL=http://localhost:8000/v1/chat/completions
+VLLM_STATUS_URL=http://localhost:8000/ping
+</div></code></pre>
+<h3 id="default-settings">Default Settings</h3>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">temperature</span>: <span class="hljs-number">0.7</span>,
+  <span class="hljs-attr">context_window</span>: <span class="hljs-number">10</span>,
+  <span class="hljs-attr">input_tokens</span>: <span class="hljs-number">1024</span>,
+  <span class="hljs-attr">output_tokens</span>: <span class="hljs-number">512</span>,
+  <span class="hljs-attr">think_mode</span>: <span class="hljs-literal">false</span>,
+  <span class="hljs-attr">wake_word</span>: <span class="hljs-string">"Aurora"</span>
+}
+</div></code></pre>
+<h3 id="whisper-configuration">Whisper Configuration</h3>
+<ul>
+<li><strong>Model</strong>: base (can be changed to tiny/small/medium/large)</li>
+<li><strong>Language</strong>: en-US</li>
+<li><strong>FP16</strong>: Disabled for CPU compatibility</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%93%8A-system-requirements">📊 System Requirements</h2>
+<h3 id="server">Server</h3>
+<ul>
+<li><strong>OS</strong>: Linux (Ubuntu recommended)</li>
+<li><strong>Python</strong>: 3.11+</li>
+<li><strong>RAM</strong>: 4GB+ (8GB recommended for Whisper)</li>
+<li><strong>Storage</strong>: 2GB+ for models</li>
+<li><strong>GPU</strong>: Optional (vLLM can use CPU)</li>
+<li><strong>ffmpeg</strong>: Required for audio processing (install: <code>sudo apt install ffmpeg</code>)</li>
+</ul>
+<h3 id="client">Client</h3>
+<ul>
+<li><strong>Browser</strong>: Chrome/Edge (for SpeechRecognition)</li>
+<li><strong>Network</strong>: Same network as server</li>
+<li><strong>Microphone</strong>: Required for voice input</li>
+<li><strong>Internet</strong>: Initial download of Whisper model</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%8E%A8-user-interface-components">🎨 User Interface Components</h2>
+<h3 id="main-layout">Main Layout</h3>
+<ol>
+<li><strong>Header Bar</strong>: Title and status pill</li>
+<li><strong>Chat Panel</strong>: Message history and input</li>
+<li><strong>Control Panel</strong>: LLM parameter controls</li>
+<li><strong>Connection Panel</strong>: Server configuration</li>
+<li><strong>Status Panel</strong>: LLM connection monitor</li>
+<li><strong>Wake Word Panel</strong>: Voice activation settings</li>
+</ol>
+<h3 id="interactive-elements">Interactive Elements</h3>
+<ul>
+<li>Text input area with token counter</li>
+<li>Send button (primary action)</li>
+<li>Voice button (toggle recording)</li>
+<li>Clear button (reset conversation)</li>
+<li>Temperature slider (0.0-2.0)</li>
+<li>Number inputs (token limits)</li>
+<li>Toggle switches (think mode)</li>
+<li>Refresh button (LLM status)</li>
+<li>Wake word input and toggle</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%94%90-security-considerations">🔐 Security Considerations</h2>
+<h3 id="current-implementation">Current Implementation</h3>
+<ul>
+<li>Open CORS policy (allow all origins)</li>
+<li>No authentication required</li>
+<li>Local network access only</li>
+<li>Temporary file cleanup</li>
+</ul>
+<h3 id="production-recommendations">Production Recommendations</h3>
+<ul>
+<li>Implement authentication</li>
+<li>Restrict CORS to specific origins</li>
+<li>Add HTTPS support</li>
+<li>Rate limiting on endpoints</li>
+<li>Input validation and sanitization</li>
+<li>File size limits</li>
+<li>Session management</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%93%9A-documentation">📚 Documentation</h2>
+<h3 id="available-documentation">Available Documentation</h3>
+<ul>
+<li><strong><a href="../SPEECH_TO_TEXT_DOCS.md">SPEECH_TO_TEXT_DOCS.md</a></strong>: Complete STT implementation</li>
+<li><strong><a href="../STT_IMPLEMENTATION_SUMMARY.md">STT_IMPLEMENTATION_SUMMARY.md</a></strong>: Quick overview</li>
+<li><strong><a href="../STT_CHECKLIST.md">STT_CHECKLIST.md</a></strong>: Implementation verification</li>
+<li><strong><a href="../README.md">README.md</a></strong>: Project overview</li>
+</ul>
+<h3 id="code-documentation">Code Documentation</h3>
+<ul>
+<li>Inline docstrings in all functions</li>
+<li>Type hints throughout codebase</li>
+<li>Comments for complex logic</li>
+<li>API endpoint documentation</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%90%9B-troubleshooting">🐛 Troubleshooting</h2>
+<h3 id="common-issues">Common Issues</h3>
+<p><strong>Wake word not detecting:</strong></p>
+<ul>
+<li>Check browser compatibility (Chrome/Edge only)</li>
+<li>Verify microphone permissions</li>
+<li>Ensure wake word is clear and distinct</li>
+</ul>
+<p><strong>Audio not transcribing:</strong></p>
+<ul>
+<li><strong>Check ffmpeg installed</strong>: Run <code>ffmpeg -version</code> to verify</li>
+<li><strong>Install ffmpeg if missing</strong>: <code>sudo apt install -y ffmpeg</code></li>
+<li>Check microphone access granted</li>
+<li>Verify Whisper model loaded</li>
+<li>Check server logs for errors</li>
+<li>Ensure audio file format supported</li>
+</ul>
+<p><strong>LLM not responding:</strong></p>
+<ul>
+<li>Check vLLM server is running on port 8000</li>
+<li>Verify network connectivity</li>
+<li>Check <code>/status</code> endpoint</li>
+<li>Review server logs</li>
+</ul>
+<p><strong>High latency:</strong></p>
+<ul>
+<li>Consider using smaller Whisper model (tiny)</li>
+<li>Check network speed</li>
+<li>Monitor server resources</li>
+<li>Reduce context window size</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%94%84-workflow-examples">🔄 Workflow Examples</h2>
+<h3 id="text-interaction">Text Interaction</h3>
+<ol>
+<li>User types: &quot;Pick up the blue cup&quot;</li>
+<li>System validates token count</li>
+<li>Message sent to LLM</li>
+<li>LLM processes and validates feasibility</li>
+<li>Response displayed in chat</li>
+</ol>
+<h3 id="voice-interaction">Voice Interaction</h3>
+<ol>
+<li>User clicks 🎤 button</li>
+<li>Browser requests microphone access</li>
+<li>User speaks command</li>
+<li>User clicks 🎤 to stop</li>
+<li>Audio uploaded to server</li>
+<li>Whisper transcribes to text</li>
+<li>TextBlob corrects grammar/spelling</li>
+<li>Corrected text sent to LLM</li>
+<li>Transcription + response displayed</li>
+</ol>
+<h3 id="wake-word-interaction">Wake Word Interaction</h3>
+<ol>
+<li>User enables wake word listening</li>
+<li>System continuously monitors audio</li>
+<li>User says &quot;Aurora, move the arm left&quot;</li>
+<li>Wake word detected → recording starts</li>
+<li>Command recorded automatically</li>
+<li>Audio processed through pipeline</li>
+<li>Results displayed in chat</li>
+</ol>
+<hr>
+<h2 id="%F0%9F%8E%AF-future-enhancements">🎯 Future Enhancements</h2>
+<h3 id="planned-features">Planned Features</h3>
+<ul>
+<li><input type="checkbox" id="checkbox0"><label for="checkbox0">Text-to-speech (TTS) for responses</label></li>
+<li><input type="checkbox" id="checkbox1"><label for="checkbox1">Real-time streaming transcription</label></li>
+<li><input type="checkbox" id="checkbox2"><label for="checkbox2">Multi-language support</label></li>
+<li><input type="checkbox" id="checkbox3"><label for="checkbox3">Custom vocabulary/terminology</label></li>
+<li><input type="checkbox" id="checkbox4"><label for="checkbox4">Speaker identification</label></li>
+<li><input type="checkbox" id="checkbox5"><label for="checkbox5">Confidence scores for transcriptions</label></li>
+<li><input type="checkbox" id="checkbox6"><label for="checkbox6">Advanced grammar correction (with Java 17+)</label></li>
+<li><input type="checkbox" id="checkbox7"><label for="checkbox7">Voice activity detection (VAD)</label></li>
+<li><input type="checkbox" id="checkbox8"><label for="checkbox8">Noise cancellation</label></li>
+<li><input type="checkbox" id="checkbox9"><label for="checkbox9">Recording history playback</label></li>
+</ul>
+<h3 id="potential-improvements">Potential Improvements</h3>
+<ul>
+<li><input type="checkbox" id="checkbox10"><label for="checkbox10">WebSocket for real-time updates</label></li>
+<li><input type="checkbox" id="checkbox11"><label for="checkbox11">Database for conversation history</label></li>
+<li><input type="checkbox" id="checkbox12"><label for="checkbox12">User authentication system</label></li>
+<li><input type="checkbox" id="checkbox13"><label for="checkbox13">Multiple user sessions</label></li>
+<li><input type="checkbox" id="checkbox14"><label for="checkbox14">Robot arm status display</label></li>
+<li><input type="checkbox" id="checkbox15"><label for="checkbox15">Video feed integration</label></li>
+<li><input type="checkbox" id="checkbox16"><label for="checkbox16">Task queue visualization</label></li>
+<li><input type="checkbox" id="checkbox17"><label for="checkbox17">Performance analytics</label></li>
+<li><input type="checkbox" id="checkbox18"><label for="checkbox18">Mobile app (React Native)</label></li>
+<li><input type="checkbox" id="checkbox19"><label for="checkbox19">Desktop app (Electron)</label></li>
+</ul>
+<hr>
+<h2 id="%F0%9F%8F%97%EF%B8%8F-system-architecture">🏗️ System Architecture</h2>
+<h3 id="high-level-overview">High-Level Overview</h3>
+<pre class="hljs"><code><div>┌─────────────────────────────────────────────────────────┐
+│                     Client (Browser)                     │
+│  ┌──────────┐  ┌──────────┐  ┌────────────────────┐   │
+│  │   HTML   │  │   CSS    │  │    JavaScript      │   │
+│  │          │  │          │  │  - MediaRecorder   │   │
+│  │ UI       │  │ Styling  │  │  - SpeechRecog     │   │
+│  │ Structure│  │ Themes   │  │  - Fetch API       │   │
+│  └──────────┘  └──────────┘  └────────────────────┘   │
+└──────────────────────┬──────────────────────────────────┘
+                       │ HTTP/HTTPS
+                       ↓
+┌─────────────────────────────────────────────────────────┐
+│              FastAPI Server (Port 8081)                  │
+│  ┌───────────────────────────────────────────────────┐  │
+│  │  Endpoints: /, /chat, /voice, /status             │  │
+│  │  - CORS middleware                                 │  │
+│  │  - File upload handling                            │  │
+│  │  - Conversation memory                             │  │
+│  └───────────────────────────────────────────────────┘  │
+│         │                │                │              │
+│         ↓                ↓                ↓              │
+│  ┌──────────┐    ┌──────────┐    ┌──────────┐          │
+│  │ Whisper  │    │ TextBlob │    │LangChain │          │
+│  │   STT    │    │Correction│    │  Memory  │          │
+│  └──────────┘    └──────────┘    └──────────┘          │
+└──────────────────────┬──────────────────────────────────┘
+                       │ HTTP API
+                       ↓
+┌─────────────────────────────────────────────────────────┐
+│              vLLM Server (Port 8000)                     │
+│  ┌───────────────────────────────────────────────────┐  │
+│  │  Qwen3-8B Model                                    │  │
+│  │  - Chat completions                                │  │
+│  │  - Context management                              │  │
+│  │  - Token generation                                │  │
+│  └───────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────┘
+</div></code></pre>
+<h3 id="data-flow">Data Flow</h3>
+<pre class="hljs"><code><div>Voice Input:
+Audio → MediaRecorder → Upload → Whisper → TextBlob → 
+LangChain → vLLM → Response → Display
+
+Text Input:
+Input → Validate → LangChain → vLLM → Response → Display
+
+Wake Word:
+Audio → SpeechRecognition → Detect → Trigger Recording → 
+[Voice Input Flow]
+</div></code></pre>
+<hr>
+<h2 id="%F0%9F%93%9D-version-history">📝 Version History</h2>
+<h3 id="v100-current---january-6-2026">v1.0.0 (Current) - January 6, 2026</h3>
+<ul>
+<li>✅ Initial release</li>
+<li>✅ Full speech-to-text implementation</li>
+<li>✅ Wake word detection</li>
+<li>✅ LLM integration</li>
+<li>✅ Control panel</li>
+<li>✅ Status monitoring</li>
+<li>✅ Responsive UI</li>
+<li>✅ Comprehensive documentation</li>
+</ul>
+<hr>
+<h2 id="%F0%9F%93%84-license--credits">📄 License &amp; Credits</h2>
+<h3 id="technologies-used">Technologies Used</h3>
+<ul>
+<li><strong>OpenAI Whisper</strong>: Speech recognition</li>
+<li><strong>FastAPI</strong>: Web framework</li>
+<li><strong>vLLM</strong>: LLM serving</li>
+<li><strong>Qwen3-8B</strong>: Language model</li>
+<li><strong>LangChain</strong>: LLM orchestration</li>
+<li><strong>TextBlob</strong>: Text processing</li>
+</ul>
+<h3 id="open-source-dependencies">Open Source Dependencies</h3>
+<p>See <code>requirements.txt</code> for complete list</p>
+<hr>
+<h2 id="%F0%9F%96%A5%EF%B8%8F-llm-server-configuration-vllm">🖥️ LLM Server Configuration (vLLM)</h2>
+<h3 id="starting-vllm-server">Starting vLLM Server</h3>
+<pre class="hljs"><code><div>jetson-containers run $(autotag vllm) python -m vllm.entrypoints.openai.api_server \
+  --model Qwen/Qwen3-8B \
+  --dtype bfloat16 \
+  --gpu-memory-utilization 0.5
+</div></code></pre>
+<h3 id="clear-memory-cache-if-needed">Clear Memory Cache (if needed)</h3>
+<pre class="hljs"><code><div>sudo sync &amp;&amp; sudo sh -c <span class="hljs-string">'echo 3 &gt; /proc/sys/vm/drop_caches'</span>
+</div></code></pre>
+<h3 id="server-information">Server Information</h3>
+<ul>
+<li><strong>Container</strong>: dustynv/vllm</li>
+<li><strong>Port</strong>: 8000</li>
+<li><strong>Base URL</strong>: http://0.0.0.0:8000</li>
+<li><strong>API Compatibility</strong>: OpenAI-compatible endpoints</li>
+</ul>
+<h3 id="available-vllm-routes">Available vLLM Routes</h3>
+<p>The vLLM server provides the following API endpoints:</p>
+<h4 id="documentation--info">Documentation &amp; Info</h4>
+<ul>
+<li><code>GET /openapi.json</code> - OpenAPI specification</li>
+<li><code>GET /docs</code> - Swagger UI documentation</li>
+<li><code>GET /redoc</code> - ReDoc documentation</li>
+<li><code>GET /version</code> - Server version information</li>
+</ul>
+<h4 id="health--status">Health &amp; Status</h4>
+<ul>
+<li><code>GET /health</code> - Health check endpoint</li>
+<li><code>GET /load</code> - Server load information</li>
+<li><code>GET /ping</code>, <code>POST /ping</code> - Ping endpoint for connectivity</li>
+<li><code>GET /metrics</code> - Prometheus metrics</li>
+</ul>
+<h4 id="model-operations">Model Operations</h4>
+<ul>
+<li><code>GET /v1/models</code> - List available models</li>
+<li><code>POST /tokenize</code> - Tokenize input text</li>
+<li><code>POST /detokenize</code> - Convert tokens to text</li>
+</ul>
+<h4 id="llm-endpoints-used-by-application">LLM Endpoints (Used by Application)</h4>
+<ul>
+<li><strong><code>POST /v1/chat/completions</code></strong> ✅ Used for chat interface</li>
+<li><code>POST /v1/completions</code> - Text completion</li>
+<li><code>POST /v1/embeddings</code> - Generate embeddings</li>
+<li><code>POST /pooling</code> - Pooling operations</li>
+</ul>
+<h4 id="audio-processing">Audio Processing</h4>
+<ul>
+<li><code>POST /v1/audio/transcriptions</code> - Audio transcription</li>
+<li><code>POST /v1/audio/translations</code> - Audio translation</li>
+</ul>
+<h4 id="classification--ranking">Classification &amp; Ranking</h4>
+<ul>
+<li><code>POST /classify</code> - Text classification</li>
+<li><code>POST /score</code>, <code>POST /v1/score</code> - Scoring</li>
+<li><code>POST /rerank</code>, <code>POST /v1/rerank</code>, <code>POST /v2/rerank</code> - Reranking</li>
+</ul>
+<h4 id="other">Other</h4>
+<ul>
+<li><code>POST /invocations</code> - Generic invocations endpoint</li>
+</ul>
+<p><strong>Note</strong>: The application primarily uses <code>/v1/chat/completions</code> for LLM interactions and <code>/ping</code> for status monitoring.</p>
+<hr>
+<h2 id="%F0%9F%93%9E-support--contact">📞 Support &amp; Contact</h2>
+<h3 id="getting-help">Getting Help</h3>
+<ol>
+<li>Check documentation files in the project</li>
+<li>Review troubleshooting section above</li>
+<li>Check server logs for detailed errors</li>
+<li>Verify all prerequisites are installed</li>
+</ol>
+<h3 id="project-files">Project Files</h3>
+<ul>
+<li>Main server: <code>llm_server.py</code></li>
+<li>Frontend: <code>templates/index.html</code></li>
+<li>Tests: <code>test_whisper.py</code>, <code>demo_stt.py</code></li>
+<li>Quick start: <code>start_with_stt.sh</code></li>
+</ul>
+<hr>
+<h2 id="%E2%9C%85-implementation-complete">✅ Implementation Complete</h2>
+<p><strong>All blueprint requirements have been successfully implemented and tested.</strong></p>
+<p>Last Updated: January 6, 2026</p>
+
+</body>
+</html>

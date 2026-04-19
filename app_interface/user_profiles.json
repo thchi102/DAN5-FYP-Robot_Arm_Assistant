@@ -1,0 +1,14 @@
+{
+  "Dan": {
+    "name": "Dan",
+    "age": 30,
+    "hobbies": [
+      "hiking",
+      "cooking"
+    ],
+    "favorite_color": "blue",
+    "communication_style": "Casual and friendly",
+    "location": "Hong Kong",
+    "hobby": "hiking and cooking"
+  }
+}

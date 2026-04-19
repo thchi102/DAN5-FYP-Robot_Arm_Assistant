@@ -1,0 +1,33 @@
+# Node dependencies
+node_modules/
+
+# Next.js build
+.next/
+out/
+
+# Build / coverage
+dist/
+coverage/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Tooling
+.turbo/
+.cache/
+
+# TypeScript
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

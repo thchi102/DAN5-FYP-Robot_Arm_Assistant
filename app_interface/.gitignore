@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+myvenv/
+.venv/
+venv/
+env/
+
+# Environment files
+.env
+app-interface/.env
+
+# Logs
+*.log
+
+# Test/cache artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Generated app data
+temp_audio/
+app-interface/temp_audio/
+outputs/
+archive/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

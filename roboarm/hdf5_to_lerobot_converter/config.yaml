@@ -1,0 +1,10 @@
+repo_id: "thchi102/lerobot_test"
+raw_data_dir: "/home/ethenj/Real2Sim_System/tele_op/data/fyp25/demo"
+# fps: 30
+# resolution: [1024, 1024]
+# image_writer_processes: 4
+# image_writer_threads: 16
+
+# # Batch processing configuration
+# batch_size: 10
+# validate_batch_size: true  # Set false to allow partial batches
